@@ -6,6 +6,15 @@ do
   -- Enable faster startup by caching compiled Lua modules
   vim.loader.enable()
 
+  -- Keep plugins using the deprecated helper working without triggering its warning.
+  if vim.nonnil then vim.F.if_nil = vim.nonnil end
+
+  -- todo-comments.nvim still calls the deprecated Treesitter position helper.
+  local get_captures = vim.treesitter.get_captures
+  if get_captures then
+    vim.treesitter.get_captures_at_pos = function(buf, row, col) return get_captures(buf, { row, col }) end
+  end
+
   -- Set <space> as the leader key
   -- See `:help mapleader`
   --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
@@ -189,11 +198,11 @@ do
 
   -- Highlight when yanking (copying) text
   --  Try it with `yap` in normal mode
-  --  See `:help vim.hl.on_yank()`
+  --  See `:help vim.hl.hl_op()`
   vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
-    callback = function() vim.hl.on_yank() end,
+    callback = function() vim.hl.hl_op {} end,
   })
 end
 
@@ -515,12 +524,10 @@ do
   -- NOTE: You can install multiple plugins at once
   vim.pack.add(telescope_plugins)
 
-  -- Fix for Telescope if_nil error in Neovim 0.12 conflict
-  -- This ensures that the telescope.utils and plenary.utils modules have the if_nil function
-  -- which is expected by many telescope extensions and core modules.
+  -- Older Telescope revisions expect if_nil on these utility modules.
   for _, mod in ipairs { 'telescope.utils', 'plenary.utils' } do
-    local ok, m = pcall(require, mod)
-    if ok and type(m) == 'table' and not m.if_nil then m.if_nil = vim.F.if_nil end
+    local ok, module = pcall(require, mod)
+    if ok and type(module) == 'table' and not module.if_nil then module.if_nil = vim.nonnil or vim.F.if_nil end
   end
 
   -- See `:help telescope` and `:help telescope.setup()`
@@ -774,7 +781,7 @@ do
 
   vim.pack.add {
     gh 'neovim/nvim-lspconfig',
-    gh 'mason-org/mason.nvim',
+    { src = gh 'mason-org/mason.nvim', version = vim.version.range '2.3.*' },
     gh 'mason-org/mason-lspconfig.nvim',
     gh 'WhoIsSethDaniel/mason-tool-installer.nvim',
   }
