@@ -11,9 +11,7 @@ do
 
   -- todo-comments.nvim still calls the deprecated Treesitter position helper.
   local get_captures = vim.treesitter.get_captures
-  if get_captures then
-    vim.treesitter.get_captures_at_pos = function(buf, row, col) return get_captures(buf, { row, col }) end
-  end
+  if get_captures then vim.treesitter.get_captures_at_pos = function(buf, row, col) return get_captures(buf, { row, col }) end end
 
   -- Set <space> as the leader key
   -- See `:help mapleader`

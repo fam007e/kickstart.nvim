@@ -13,6 +13,9 @@ nvim-pack-lock.json
 
 .DS_Store
 
+.mimosa/
+**/.mimosa/
+
 # LaTeX build artifacts
 *.aux
 *.log
